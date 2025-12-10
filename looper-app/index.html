@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Minimal audio looper web app">
+    <title>Looper App - AudioWorklet Edition</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+</head>
+<body>
+    <div class="app-container">
+        <header>
+            <h1>Primitive looper for primitive musicians</h1>
+        </header>
+        
+        <main class="looper-controls">
+            <div class="controls-bar">
+                <div class="status-display" id="statusDisplay"></div>
+                <div class="time-display" id="timeDisplay">00:00</div>
+            </div>
+            
+            <div class="mode-selector">
+                <button class="mode-button" id="modeBoxed" data-mode="boxed">boxed</button>
+                <button class="mode-button" id="modeInfinity" data-mode="infinity">infinity</button>
+            </div>
+            <div class="visualization-container" id="visualizationContainer">
+                <canvas id="loopVisualization" width="200" height="200"></canvas>
+            </div>
+            
+            <div class="button-group">
+                <button 
+                    id="recordButton" 
+                    class="btn btn-record"
+                    aria-label="Record audio">
+                    REC
+                </button>
+                
+                <button 
+                    id="playPauseButton" 
+                    class="btn btn-play"
+                    disabled
+                    aria-label="Play/Pause loop">
+                    ▶
+                </button>
+                
+                <button 
+                    id="clearButton" 
+                    class="btn btn-clear"
+                    disabled
+                    aria-label="Clear loop">
+                    Clear
+                </button>
+                
+                <button 
+                    id="undoButton" 
+                    class="btn btn-undo"
+                    disabled
+                    aria-label="Undo last loop">
+                    Undo
+                </button>
+            </div>
+            
+            <div class="download-section">
+                <button 
+                    id="exportButton" 
+                    class="btn btn-download"
+                    disabled
+                    aria-label="Export loops">
+                    Export WAV
+                </button>
+                <div id="exportModal" class="export-modal" style="display: none;">
+                    <div class="export-modal-content">
+                        <h3>Export nastavenia</h3>
+                        <div class="export-options">
+                            <label class="export-option">
+                                <input type="radio" name="exportType" value="mixed" checked>
+                                <span>Zmiešané (všetky vrstvy)</span>
+                            </label>
+                            <label class="export-option">
+                                <input type="radio" name="exportType" value="individual">
+                                <span>Jednotlivé vrstvy</span>
+                            </label>
+                        </div>
+                        <div id="layerSelection" class="layer-selection" style="display: none;">
+                            <p>Vyberte vrstvy na export:</p>
+                            <div class="layer-selection-controls">
+                                <button id="selectAllLayers" class="btn-small">Vybrať všetko</button>
+                                <button id="deselectAllLayers" class="btn-small">Zrušiť výber</button>
+                            </div>
+                            <div id="layerCheckboxes" class="layer-checkboxes"></div>
+                        </div>
+                        <div class="export-modal-buttons">
+                            <button id="confirmExport" class="btn btn-record">Exportovať</button>
+                            <button id="cancelExport" class="btn btn-clear">Zrušiť</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+    
+    <!-- Load modules -->
+    <script src="js/audioEngine.js"></script>
+    <script src="js/ui.js"></script>
+    <script src="js/app.js"></script>
+    
+    <!-- Initialize app -->
+    <script>
+        console.log('[App] Script loaded, DOM readyState:', document.readyState);
+        
+        let app = null;
+        
+        function initializeApp() {
+            console.log('[App] Initializing app...');
+            try {
+                app = new LooperApp();
+                console.log('[App] App instance created');
+                
+                window.looperApp = app;
+                
+                app.init().catch(error => {
+                    console.error('[App] Fatal initialization error:', error);
+                    alert('Chyba pri inicializácii: ' + error.message);
+                });
+                
+                return app;
+            } catch (error) {
+                console.error('[App] Error creating app:', error);
+                alert('Chyba pri vytváraní aplikácie: ' + error.message);
+                console.error(error);
+            }
+        }
+        
+        if (document.readyState === 'loading') {
+            console.log('[App] Waiting for DOMContentLoaded...');
+            document.addEventListener('DOMContentLoaded', () => {
+                console.log('[App] DOMContentLoaded fired');
+                initializeApp();
+            });
+        } else {
+            console.log('[App] DOM already ready, initializing immediately');
+            setTimeout(() => {
+                initializeApp();
+            }, 0);
+        }
+
+        window.addEventListener('beforeunload', () => {
+            if (app) {
+                app.cleanup();
+            }
+        });
+    </script>
+</body>
+</html>
+
